@@ -61,18 +61,45 @@ footer{border-top:1px solid #dce7e3;padding:24px 0;font-size:14px;color:#48615f}
 .language [aria-current]{background:white;color:#007661;box-shadow:0 1px 4px #00362b17}
 @media(max-width:640px){nav{gap:10px}nav>a:first-child{display:none}header{gap:6px}.language a{padding:4px 6px}}
 @media(max-width:420px){nav>a{display:none}}
+
+main{background:none}
+.intro{background:radial-gradient(ellipse 45% 65% at 78% 48%,#c2f3e2,transparent)}
+.hero{min-height:min(700px,calc(100svh - 150px))}
+.feature{padding:clamp(54px,7vw,102px) 0;background:#10283e;color:#f4fcfa}
+.feature .wrap{display:grid;grid-template-columns:54% 40%;gap:6%;align-items:center}
+.feature.reverse{background:#e7f5ee;color:#102e37}
+.reverse .wrap{grid-template-columns:40% 54%}
+.reverse .detail{order:2}
+.kicker{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#72e8cd}
+.kicker:before{content:"";width:27px;height:2px;background:currentColor}
+.reverse .kicker{color:#007661}
+h2{font-size:clamp(32px,3.2vw,48px);letter-spacing:-.04em;line-height:1.12;margin:18px 0 22px;text-wrap:balance}
+.feature p{font-size:clamp(16px,1.3vw,18px);margin:0 0 16px;max-width:100%}
+.feature:not(.reverse) p{color:#d2e1ec}
+.feature p:last-child{margin:0}
+.detail{display:block;position:relative;overflow:hidden;aspect-ratio:735/452;border-radius:18px;box-shadow:0 22px 54px #031b2a35;outline:1px solid #ffffff30;cursor:zoom-in}
+.detail img{position:absolute;width:136.6%;height:auto;left:-32.6%;top:-19%}
+.reverse .detail img{top:-56%}
+.detail:focus-visible{outline:3px solid #14b795}
+.help{max-width:880px;padding:64px 0}
+details{border-bottom:1px solid #cfdfdb}
+summary{cursor:pointer;font-weight:600;font-size:18px;padding:18px 0}
+details p{max-width:none;font-size:17px;margin:0 0 20px}
+.help a{text-decoration:underline;color:#006551}
+#suggest{background:#dff4eb;text-align:center;padding:8px}
+#suggest a{font-weight:600;text-decoration:underline}
+@media(max-width:900px){.feature .wrap{grid-template-columns:100%;gap:32px;max-width:650px}.detail{order:2}.hero{min-height:0}.intro{background:radial-gradient(ellipse 70% 38% at 55% 76%,#c2f3e2,transparent)}.help{max-width:650px}}
 </style>
 <script>
-try {
-  const key = 'RepeaterManager.language';
-  const choice = localStorage.getItem(key);
-  if (document.documentElement.lang === 'uk' && location.protocol !== 'file:' && new URLSearchParams(location.search).get('lang') !== 'uk' &&
-      (choice === 'en' || (!choice && /^en\b/i.test(navigator.language)))) {
-    location.replace('./en/' + location.search + location.hash);
+document.addEventListener('DOMContentLoaded', () => {
+  let preferred = navigator.language.split('-')[0];
+  try { preferred = localStorage.getItem('RepeaterManager.language') || preferred; } catch {}
+  if (['uk','en'].includes(preferred) && preferred !== document.documentElement.lang && !location.search.includes('lang=')) {
+    document.getElementById('suggest').hidden = false;
   }
-} catch {}
+});
 document.addEventListener('click', event => {
-  const link = event.target.closest('.language a');
+  const link = event.target.closest('.language a, #suggest a');
   if (link) { try { localStorage.setItem('RepeaterManager.language',link.lang); } catch {} }
 });
 </script>
@@ -80,12 +107,14 @@ document.addEventListener('click', event => {
 <body>
 <header class="wrap">
 <div class="brand"><img src="../Repeater.png" width="42" height="42" alt="">Repeater Manager</div>
-<nav><a href="https://github.com/sliusardev/RepeaterManager/blob/main/README.en.md">Guide</a><a href="https://github.com/sliusardev/RepeaterManager">GitHub ↗</a><span class="language"><a href="../?lang=uk" lang="uk" hreflang="uk">UA</a><a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></nav>
+<nav><a href="https://github.com/sliusardev/RepeaterManager/blob/main/README.en.md">Guide</a><a href="https://github.com/sliusardev/RepeaterManager">GitHub ↗</a><span class="language"><a href="../" lang="uk" hreflang="uk">UA</a><a href="./" lang="en" hreflang="en" aria-current="page">EN</a></span></nav>
 </header>
+<div id="suggest" hidden><a lang="uk" href="../">Перейти на українську →</a></div>
 <main>
+<div class="intro">
 <div class="wrap hero">
 <section>
-<h1>Your Wi-Fi,<br><span>under control</span></h1>
+<h1>Your Wi-Fi, <br><span>under control</span></h1>
 <p>Find routers, check Wi-Fi signal strength and configure compatible extenders in one app, in English or Ukrainian.</p>
 <a class="cta" href="https://github.com/sliusardev/RepeaterManager/releases/latest/download/Repeater.exe"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M0 0h9v9H0zM11 0h9v9h-9zM0 11h9v9H0zM11 11h9v9h-9z"/></svg>Download for Windows</a>
 <small>Windows 10 / 11 x64 &nbsp;·&nbsp; No installation &nbsp;·&nbsp; .NET included</small>
@@ -100,6 +129,17 @@ document.addEventListener('click', event => {
 <figcaption class="switch"><label for="devices">My devices</label><label for="light">Overview</label><label for="dark">Wi-Fi</label></figcaption>
 </figure>
 </div>
+</div>
+<section class="feature"><div class="wrap">
+<a class="detail" href="./wifi-041.png" title="View full screenshot"><img loading="lazy" width="1004" height="729" src="./wifi-041.png" alt="Nearby access points with BSSIDs, channels and signal levels"></a>
+<div><span class="kicker">Network selection</span><h2>Two networks with the same name?</h2><p>Open <strong>Wi-Fi networks → Scan</strong>. A compatible Wireless-N repeater reports the signal it receives from each access point, even when your PC is connected by cable.</p><p>Both access points in the screenshot are named Studio_WiFi. Channel 1 has the stronger signal (−39 dBm versus −48 dBm). Check the BSSID against your router’s access point address before connecting.</p></div>
+</div></section><section class="feature reverse"><div class="wrap">
+<a class="detail" href="./overview-041.png" title="View full screenshot"><img loading="lazy" width="1004" height="729" src="./overview-041.png" alt="Last 60 latency samples for the repeater, router and internet"></a>
+<div><span class="kicker">Wi-Fi diagnostics</span><h2>Where does the delay start?</h2><p>In <strong>Overview</strong>, compare the last 60 ping measurements from your PC to the repeater, the router and an external address.</p><p>If latency rises on the repeater graph, check your local connection. If spikes appear only on the Internet graph, repeat the test while connected directly to the main router.</p></div>
+</div></section><section class="wrap help"><h2>Frequently asked questions</h2><details><summary>How do I find my Wi-Fi extender’s IP address?</summary><p>Open My devices → Add device → Find automatically. The app checks known addresses. If your panel is missing, look up its IP in the main router’s DHCP client list.</p></details>
+<details><summary>Which routers and extenders are supported?</summary><p>Compatible Wireless-N devices using zjqi.cn support scanning and configuration. Writing changes is experimental. W/R devices use their built-in wizard. TP-Link, ASUS and other router profiles help locate and open the admin panel in your browser.</p></details>
+<details><summary>How do I run the app on Windows?</summary><p>Download Repeater.exe for Windows 10 or 11 x64. The .NET runtime is included. The executable is unsigned, so check its SHA-256 against the release notes before running it.</p></details>
+</section>
 </main>
 <footer class="wrap">
 <a href="https://github.com/sliusardev/RepeaterManager/releases">Release history ↗</a>
