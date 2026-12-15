@@ -1,6 +1,6 @@
 # Repeater Manager
 
-**[Завантажити Repeater.exe для Windows x64](https://github.com/sliusardev/RepeaterManager/releases/latest/download/Repeater.exe)** · [Усі релізи](https://github.com/sliusardev/RepeaterManager/releases)
+**[Сайт програми](https://sliusardev.github.io/RepeaterManager/)** · **[Завантажити Repeater.exe для Windows x64](https://github.com/sliusardev/RepeaterManager/releases/latest/download/Repeater.exe)** · [Усі релізи](https://github.com/sliusardev/RepeaterManager/releases)
 
 Українська програма для Windows 10/11 x64. Усі профілі роутерів і репітерів зібрані на сторінці **Мої пристрої**. Для запуску достатньо одного EXE із вбудованим .NET 10. Для окремих функцій потрібен штатний curl.exe.
 
