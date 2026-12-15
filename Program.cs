@@ -62,7 +62,7 @@ class PanelApp : Window
     void Go(int p) { pass.Clear(); page = p; notice = ""; Draw(); }
     void Draw()
     {
-        Background = C(Bg); var menu = Stack(T("◉  Репітер", 25, "White", true, 5), T("  Wireless-N   /   01", 13, "#9AB5CB", false, 46));
+        Background = C(Bg); var menu = Stack(Row((44, new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.png")), Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left }), (0, T("Репітер", 25, "White", true, 5))), T("  Wireless-N   /   01", 13, "#9AB5CB", false, 46));
         for (int i = 0; i < 4; i++) { int k = i; var b = Btn(titles[i], () => Go(k), page == i ? "#275069" : "#10283E", page == i ? "#72F0D4" : "#DAE7F2"); menu.Children.Add(b); }
         var foot = Stack(Btn(dark ? "☀   Світла тема" : "☾   Темна тема", () => { dark = !dark; Draw(); }, "#213E55"), Btn("Штатна панель  ↗", () => Process.Start(new ProcessStartInfo("http://" + ip + "/home.html") { UseShellExecute = true }), "#213E55"), T(ip, 14, "#B7CBDA"));
         var side = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot); side.Children.Add(menu);
@@ -145,7 +145,7 @@ class PanelApp : Window
     }
     public PanelApp(bool check)
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Repeater/1.0"); http.DefaultRequestHeaders.Accept.ParseAdd("*/*"); Title = "Репітер • Керування Wi-Fi"; Width = 1020; Height = 768; MinWidth = 840; MinHeight = 610; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = new FontFamily("Segoe UI"); Draw();
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Repeater/1.0"); http.DefaultRequestHeaders.Accept.ParseAdd("*/*"); Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.ico")); Title = "Репітер • Керування Wi-Fi"; Width = 1020; Height = 768; MinWidth = 840; MinHeight = 610; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = new FontFamily("Segoe UI"); Draw();
         if (check) { ShowInTaskbar = false; Left = -10000; WindowStartupLocation = WindowStartupLocation.Manual; }
         if (!check) Loaded += async (_, _) => { Run(Status); var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; timer.Tick += async (_, _) => await Probe(); timer.Start(); await Probe(); };
     }
@@ -169,3 +169,4 @@ class PanelApp : Window
         app.Run(w);
     }
 }
+
