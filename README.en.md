@@ -6,11 +6,11 @@
 
 Manage router and extender profiles, compare Wi-Fi signals and check where latency increases. The portable Windows 10/11 x64 app includes .NET 10. Some features use the Windows copy of curl.exe.
 
-![My devices with sample profiles](docs/en/devices-040.png)
+![My devices with sample profiles](docs/en/devices-041.png)
 
 ## Language
 
-Choose **Settings · EN** or **Параметри · UA** in the sidebar, then **English** or **Українська**. The interface changes immediately. The first launch uses Ukrainian on Ukrainian Windows and English elsewhere. Your choice is stored in %LOCALAPPDATA%\RepeaterManager\language.txt. User-defined names, SSIDs and the device’s web interface keep their original language.
+Select **English** or **Українська** at the top of the sidebar. The interface changes immediately. The first launch uses Ukrainian on Ukrainian Windows and English elsewhere. Your choice is stored in %LOCALAPPDATA%\RepeaterManager\language.txt. User-defined names, SSIDs and the device’s web interface keep their original language.
 
 ## Add a device
 
@@ -29,13 +29,13 @@ Choose **Settings · EN** or **Параметри · UA** in the sidebar, then *
 
 Discovery checks known addresses, saved profiles, gateways and the address you enter. A web response alone does not identify the router model. Select a router template for HTTPS. Profiles are stored without passwords in %LOCALAPPDATA%\RepeaterManager\devices.json. A temporary W/R Ethernet session requires Windows administrator approval to add 10.10.10.100 for up to ten minutes.
 
-![Wireless-N status and latency charts](docs/en/overview-040.png)
+![Wireless-N status and latency charts](docs/en/overview-041.png)
 
 ## Wireless-N
 
 Compare the last 60 probes to the repeater, router and internet. The Wi-Fi page scans from the repeater and shows channels, BSSIDs and signal strength. Configuration supports 2.4 GHz WPA2PSK/AES networks. Check the IP and MAC against your router's client list before confirming a device. ARP verification cannot guarantee identity.
 
-![Wi-Fi networks in dark mode](docs/en/wifi-040.png)
+![Wi-Fi networks in dark mode](docs/en/wifi-041.png)
 
 All screenshots use sample data.
 

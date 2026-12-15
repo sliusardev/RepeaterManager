@@ -123,13 +123,14 @@ partial class PanelApp : Window
     void Go(int p) { pass.Clear(); page = p; notice = ""; Draw(); }
     void Draw()
     {
-        Background = C(Bg); var menu = Stack(Row((44, new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.png")), Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left }), (0, T(L("Репітер"), 25, "White", true, 5))), T(page == 4 ? "  Repeater Manager" : DeviceName, 14, "#9AB5CB", false, 25));
+        Background = C(Bg); var menu = Stack(Row((44, new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.png")), Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left }), (0, T(L("Репітер"), 25, "White", true, 5))), T(page == 4 ? "  Repeater Manager" : DeviceName, 14, "#9AB5CB", false, 14));
+        menu.Children.Add(LanguageBar());
         menu.Children.Add(Btn(L("Мої пристрої"), ListDevices, page == 4 ? "#087966" : "#213E55"));
         for (int i = 0; i < 4; i++) { int k = i; var b = Btn(titles[i], () => Go(k), page == i ? "#275069" : "#10283E", page == i ? "#72F0D4" : "#DAE7F2"); if (page != 4) menu.Children.Add(b); }
         var foot = Stack(Btn(second ? L("Адреса панелі") : L("Перевірити MAC"), () => { if (second) AddressDialog(); else Device(); }, "#213E55"), Btn(dark ? L("☀   Світла тема") : L("☾   Темна тема"), () => { dark = !dark; Draw(); }, "#213E55"), Btn(L("Штатна панель  ↗"), NativePage, "#213E55"), T(ip, 14, "#B7CBDA"));
         if (page == 4) { foot.Children.RemoveAt(3); foot.Children.RemoveAt(2); foot.Children.RemoveAt(0); }
-        foot.Children.Insert(0, Btn(English ? "Settings · EN" : "Параметри · UA", LanguageSettings, "#213E55"));
-        var side = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot); side.Children.Add(menu);
+        foreach (var button in menu.Children.OfType<B>()) button.Padding = new Thickness(10, 8, 10, 8);
+        var side = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot); side.Children.Add(new ScrollViewer { Content = menu, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var refresh = HeaderButton(busy ? L("Оновлення…") : L("Оновити"), "\uE72C",
             () => Run(page == 4 ? RefreshDevices : second ? CheckPanel : Status));
         refresh.ToolTip = L("Оновити стан");
@@ -174,7 +175,7 @@ partial class PanelApp : Window
         }
         else if (page == 2) Settings();
         else { Graphs(); body.Children.Add(Card(Stack(T(L("Швидкість інтернету"), 20, null, true, 8), T(speed, 16, Accent, true, 10), T(L("Cloudflare • 10 МБ завантаження і 5 МБ віддачі. Тест використовує поточний маршрут Windows."), 14, Sub, false, 13), Btn(L("Виміряти швидкість"), () => Run(Test))))); body.Children.Add(T(L("Проби що дві секунди до ") + (second ? "" : ip + ", ") + targets[1] + L(" та 1.1.1.1. Пропуск відповіді ICMP не завжди означає втрату з’єднання."), 14, Sub)); }
-        Content = Row((210, new Border { Child = side, Padding = new Thickness(17, 30, 17, 24), Background = C("#10283E") }), (0, new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto })); ((Grid)Content).Background = Background; IsEnabled = !busy;
+        Content = Row((210, new Border { Child = side, Padding = new Thickness(17, 20, 17, 16), Background = C("#10283E") }), (0, new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto })); ((Grid)Content).Background = Background; IsEnabled = !busy;
     }
     UIElement Wifi() { var c = new Canvas { Width = 108, Height = 97 }; foreach (int r in new[] { 18, 33, 48 }) c.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse($"M {54 - r}, {80 - r} Q 54,{80 - 2 * r} {54 + r},{80 - r}"), Stroke = C("#72E8CD"), StrokeThickness = 7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round }); var e = new Ellipse { Width = 12, Height = 12, Fill = C("#72E8CD") }; Canvas.SetLeft(e, 48); Canvas.SetTop(e, 74); c.Children.Add(e); return c; }
     static string Link() { var a = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(x => x.Name == "Ethernet" && x.OperationalStatus == OperationalStatus.Up); return a == null ? L("Немає зв’язку") : a.Speed / 1000000 + L(" Мбіт/с"); }

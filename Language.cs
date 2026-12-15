@@ -201,47 +201,57 @@ partial class PanelApp
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
-    void LanguageSettings()
+    Border LanguageBar()
     {
-        var dialog = new Window { Owner = this, Width = 356, SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
-            Title = English ? "App settings" : "Налаштування програми", Background = C(Bg) };
-        void SetLanguage(bool useEnglish)
+        Button Option(bool en)
         {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(LanguageFile));
-                File.WriteAllText(LanguageFile, useEnglish ? "en" : "uk");
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                MessageBox.Show(dialog, English ? "Could not save the language." : "Не вдалося зберегти мову.");
-                return;
-            }
-            dialog.Close();
-            if (English == useEnglish) return;
-            string TranslateStatus(string value)
-            {
-                foreach (var (uk, en) in Translations)
-                    if (value == (English ? en : uk)) return useEnglish ? en : uk;
-                return value;
-            }
-            mode = TranslateStatus(mode).Replace(English ? "Code " : "Код ", useEnglish ? "Code " : "Код ");
-            panel = TranslateStatus(panel);
-            speed = TranslateStatus(speed).Replace(English ? " Mbps" : " Мбіт/с", useEnglish ? " Mbps" : " Мбіт/с");
-            scanTime = scanTime.Replace(English ? "Access points found" : "Знайдено точок доступу", useEnglish ? "Access points found" : "Знайдено точок доступу");
-            foreach (var key in signals.Keys.ToArray())
-                signals[key] = signals[key].Replace(English ? "Connected · " : "Підключено · ", useEnglish ? "Connected · " : "Підключено · ");
-            English = useEnglish;
-            Title = L("Репітер • Керування Wi-Fi");
-            notice = "";
-            Draw();
+            bool active = en == English;
+            var text = en ? "English" : "Українська";
+            var option = Btn(text, () => SetLanguage(en),
+                active ? "#76E8D1" : "#213E55", active ? "#10283E" : "#FFFFFF");
+            option.Margin = new Thickness(0);
+            option.Padding = new Thickness(1, 7, 1, 7);
+            option.FontSize = 13;
+            option.ToolTip = en ? "Switch to English" : "Перейти на українську";
+            System.Windows.Automation.AutomationProperties.SetName(option, text +
+                (active ? (en ? " (selected)" : " (вибрано)") : ""));
+            return option;
         }
-        var box = Stack(T("Мова / Language", 21, Ink, true, 16),
-            Btn((English ? "" : "✓  ") + "Українська", () => SetLanguage(false), English ? "#34506B" : "#087966"),
-            Btn((English ? "✓  " : "") + "English", () => SetLanguage(true), English ? "#087966" : "#34506B"));
-        box.Margin = new Thickness(24);
-        dialog.Content = box;
-        dialog.ShowDialog();
+        return new Border {
+            Background = C("#213E55"), CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(3), Margin = new Thickness(0, 0, 0, 15),
+            Child = Row((96, Option(false)), (0, Option(true)))
+        };
+    }
+
+    void SetLanguage(bool useEnglish)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(LanguageFile));
+            File.WriteAllText(LanguageFile, useEnglish ? "en" : "uk");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, English ? "Could not save the language." : "Не вдалося зберегти мову.");
+            return;
+        }
+        if (English == useEnglish) return;
+        string TranslateStatus(string value)
+        {
+            foreach (var (uk, en) in Translations)
+                if (value == (English ? en : uk)) return useEnglish ? en : uk;
+            return value;
+        }
+        mode = TranslateStatus(mode).Replace(English ? "Code " : "Код ", useEnglish ? "Code " : "Код ");
+        panel = TranslateStatus(panel);
+        speed = TranslateStatus(speed).Replace(English ? " Mbps" : " Мбіт/с", useEnglish ? " Mbps" : " Мбіт/с");
+        scanTime = scanTime.Replace(English ? "Access points found" : "Знайдено точок доступу", useEnglish ? "Access points found" : "Знайдено точок доступу");
+        foreach (var key in signals.Keys.ToArray())
+            signals[key] = signals[key].Replace(English ? "Connected · " : "Підключено · ", useEnglish ? "Connected · " : "Підключено · ");
+        English = useEnglish;
+        Title = L("Репітер • Керування Wi-Fi");
+        notice = "";
+        Draw();
     }
 }
