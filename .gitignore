@@ -1,0 +1,8 @@
+bin/
+obj/
+work/
+.vs/
+*.user
+*.local.ps1
+.env
+*.local.cmd
