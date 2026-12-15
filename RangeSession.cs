@@ -64,7 +64,7 @@ partial class PanelApp
     {
         if (lease != null && !lease.HasExited)
         {
-            EndLease(); await lease.WaitForExitAsync(); panel = "Сеанс завершено"; identified = false; stations.Clear(); return;
+            EndLease(); await lease.WaitForExitAsync(); panel = L("Сеанс завершено"); identified = false; stations.Clear(); return;
         }
         if (!HasAlias())
         {
@@ -75,9 +75,9 @@ partial class PanelApp
             {
                 lease = Process.Start(new ProcessStartInfo(Environment.ProcessPath, $"--temporary-ip {Environment.ProcessId} {id}") { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
             }
-            catch (System.ComponentModel.Win32Exception) { notice = "Підключення скасовано."; return; }
+            catch (System.ComponentModel.Win32Exception) { notice = L("Підключення скасовано."); return; }
             for (int i = 0; i < 40 && !lease.HasExited && !HasAlias(); i++) await Task.Delay(500);
-            if (lease.HasExited || !HasAlias()) { EndLease(); notice = "Не вдалося додати адресу. Перевір DHCP і кабель Ethernet."; return; }
+            if (lease.HasExited || !HasAlias()) { EndLease(); notice = L("Не вдалося додати адресу. Перевір DHCP і кабель Ethernet."); return; }
             var current = lease;
             _ = WatchLease(current);
         }
@@ -90,12 +90,12 @@ partial class PanelApp
         await current.WaitForExitAsync();
         while (current == lease && busy && IsVisible) await Task.Delay(200); if (current == lease && second && IsVisible)
         {
-            identified = false; stations.Clear(); panel = "Сеанс завершено"; Draw();
+            identified = false; stations.Clear(); panel = L("Сеанс завершено"); Draw();
         }
     }
     void SessionClick()
     {
-        if (lease?.HasExited == false || HasAlias() || MessageBox.Show(this, "Додати 10.10.10.100 до Ethernet на 10 хвилин? Адресу буде прибрано після закриття програми або завершення сеансу. Windows запитає права адміністратора.", "Підключення до репітера", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) Run(ConnectCable);
+        if (lease?.HasExited == false || HasAlias() || MessageBox.Show(this, L("Додати 10.10.10.100 до Ethernet на 10 хвилин? Адресу буде прибрано після закриття програми або завершення сеансу. Windows запитає права адміністратора."), L("Підключення до репітера"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) Run(ConnectCable);
     }
     async Task<string> Fetch(string path)
     {
@@ -109,12 +109,12 @@ partial class PanelApp
     }
     async Task Inspect()
     {
-        identified = false; stations.Clear(); panel = "Немає відповіді";
+        identified = false; stations.Clear(); panel = L("Немає відповіді");
         try
         {
             string html = await Fetch("");
             identified = html.Contains("<title>Wi-Fi Extender</title>", StringComparison.OrdinalIgnoreCase) && html.Contains("selectap.html");
-            panel = identified ? "Wi-Fi Extender • на зв’язку" : "Невідома панель";
+            panel = identified ? L("Wi-Fi Extender • на зв’язку") : L("Невідома панель");
         }
         catch (System.IO.IOException) { }
     }
@@ -128,23 +128,23 @@ partial class PanelApp
             if (!match.Success) continue;
             var ss = match.Groups[1].Value;
             if (ss.StartsWith("0x")) try { ss = Encoding.UTF8.GetString(Convert.FromHexString(ss.Substring(2))); } catch (FormatException) { }
-            stations.Add((ss.Length == 0 ? "Прихована мережа" : ss, match.Groups[2].Value));
+            stations.Add((ss.Length == 0 ? L("Прихована мережа") : ss, match.Groups[2].Value));
         }
         scanTime = DateTime.Now.ToString("HH:mm:ss");
     }
     void NativePage()
     {
-        if (second && !identified) { MessageBox.Show(this, "Спершу підключіть панель у розділі «Огляд»."); return; }
+        if (second && !identified) { MessageBox.Show(this, L("Спершу підключіть панель у розділі «Огляд».")); return; }
         Process.Start(new ProcessStartInfo("http://" + ip + (second ? "/" : "/home.html")) { UseShellExecute = true });
     }
     void NativeSettings()
     {
-        body.Children.Add(Card(Stack(T("Штатний майстер Wi-Fi Extender", 20, Ink, true, 12), T("Вибір мережі, пароль і режим роботи налаштовуються у браузері на сторінці репітера. Поки триває сеанс, залишай програму відкритою. Застосування змін може перервати інтернет.", 15, Sub, false, 18), Btn("Відкрити майстер у браузері  ↗", NativePage))));
+        body.Children.Add(Card(Stack(T(L("Штатний майстер Wi-Fi Extender"), 20, Ink, true, 12), T(L("Вибір мережі, пароль і режим роботи налаштовуються у браузері на сторінці репітера. Поки триває сеанс, залишай програму відкритою. Застосування змін може перервати інтернет."), 15, Sub, false, 18), Btn(L("Відкрити майстер у браузері  ↗"), NativePage))));
     }
     void StationView()
     {
-        body.Children.Add(Card(Stack(T(identified ? $"Точки доступу • {stations.Count}    {scanTime}" : "Спочатку підключи панель у розділі «Огляд».", 17, Ink, true, 8), Btn("Прочитати список із репітера", () => Run(ReadStations)))));
+        body.Children.Add(Card(Stack(T(identified ? (English ? $"Access points • {stations.Count}    {scanTime}" : $"Точки доступу • {stations.Count}    {scanTime}") : L("Спочатку підключи панель у розділі «Огляд»."), 17, Ink, true, 8), Btn(L("Прочитати список із репітера"), () => Run(ReadStations)))));
         foreach (var item in stations) body.Children.Add(Card(Row((0, T(item.name, 17, Ink, true)), (180, T(item.mac, 14, Sub))), null, 15));
-        body.Children.Add(Btn("Відкрити штатний майстер  ↗", NativePage));
+        body.Children.Add(Btn(L("Відкрити штатний майстер  ↗"), NativePage));
     }
 }

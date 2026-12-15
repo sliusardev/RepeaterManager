@@ -8,7 +8,7 @@ using System.Diagnostics;
 partial class PanelApp
 {
     bool second = Environment.GetCommandLineArgs().Contains("--extender");
-    string secondIp = "10.10.10.254", firstIp = ip, panel = "Не перевірено";
+    string secondIp = "10.10.10.254", firstIp = ip, panel = L("Не перевірено");
     int profileId;
     TextBlock linkLabel, localLabel, rx, tx, errors;
     long received, sent, stamp;
@@ -25,12 +25,12 @@ partial class PanelApp
             Background = C(Bg),
             WindowStartupLocation = WindowStartupLocation.CenterOwner
         };
-        var content = Stack(T("Адреса панелі репітера", 18, Ink, true, 8), box,
-            T("Заводська адреса 10.10.10.254. Поточну можна знайти в списку DHCP роутера.", 14, Sub, false, 10),
-            Btn("Перевірити адресу", () =>
+        var content = Stack(T(L("Адреса панелі репітера"), 18, Ink, true, 8), box,
+            T(L("Заводська адреса 10.10.10.254. Поточну можна знайти в списку DHCP роутера."), 14, Sub, false, 10),
+            Btn(L("Перевірити адресу"), () =>
             {
                 var value = Private(box.Text.Trim());
-                if (value == null) { MessageBox.Show(d, "Вкажіть локальну адресу IPv4."); return; }
+                if (value == null) { MessageBox.Show(d, L("Вкажіть локальну адресу IPv4.")); return; }
                 if (value != ip) { EndLease(); selected = null; }
                 ip = targets[0] = secondIp = value;
                 d.Close(); Go(0); Run(CheckPanel);
@@ -50,13 +50,13 @@ partial class PanelApp
         localLabel = T("", 14, "#C5DCEE");
         body.Children.Add(Card(Row((0, Stack(linkLabel, T("Wi-Fi Range Extender", 26, "White", true, 8), localLabel)), (115, Wifi())), "#123F53"));
         rx = T("—", 18, Accent, true); tx = T("—", 18, Accent, true); errors = T("—", 18, Ink, true);
-        body.Children.Add(Card(Row((0, Stack(T("Отримання • ПК", 14, Sub, false, 5), rx)), (0, Stack(T("Надсилання • ПК", 14, Sub, false, 5), tx)), (0, Stack(T("Помилки Ethernet", 14, Sub, false, 5), errors)))));
-        body.Children.Add(Card(Stack(T("Панель " + ip + "   ·   " + (busy ? "Перевірка…" : panel), 16, Ink, true, 6),
-            T(identified ? "Мережі та штатний майстер доступні у меню." : "Для доступу за заводською адресою підключи кабель Ethernet.", 14, Sub, false, 8),
-            ip == Factory ? Btn(lease?.HasExited == false ? "Завершити тимчасовий сеанс" : "Підключити панель на 10 хвилин", SessionClick) : Btn("Перевірити панель", () => Run(CheckPanel))), null, 16));
-        body.Children.Add(T("Затримка через поточний маршрут Windows", 17, Ink, true, 10));
+        body.Children.Add(Card(Row((0, Stack(T(L("Отримання • ПК"), 14, Sub, false, 5), rx)), (0, Stack(T(L("Надсилання • ПК"), 14, Sub, false, 5), tx)), (0, Stack(T(L("Помилки Ethernet"), 14, Sub, false, 5), errors)))));
+        body.Children.Add(Card(Stack(T(L("Панель ") + ip + "   ·   " + (busy ? L("Перевірка…") : panel), 16, Ink, true, 6),
+            T(identified ? L("Мережі та штатний майстер доступні у меню.") : L("Для доступу за заводською адресою підключи кабель Ethernet."), 14, Sub, false, 8),
+            ip == Factory ? Btn(lease?.HasExited == false ? L("Завершити тимчасовий сеанс") : L("Підключити панель на 10 хвилин"), SessionClick) : Btn(L("Перевірити панель"), () => Run(CheckPanel))), null, 16));
+        body.Children.Add(T(L("Затримка через поточний маршрут Windows"), 17, Ink, true, 10));
         Graphs(); RefreshCable();
-        body.Children.Add(Btn("Діагностика й тест швидкості   →", () => Go(3)));
+        body.Children.Add(Btn(L("Діагностика й тест швидкості   →"), () => Go(3)));
     }
 
     void RefreshCable()
@@ -71,22 +71,22 @@ partial class PanelApp
                 var addr = props.UnicastAddresses.FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
                 var gw = props.GatewayAddresses.FirstOrDefault(x => x.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
                 if (gw != null && targets[1] != gw.ToString()) { targets[1] = gw.ToString(); traces[1].Clear(); }
-                linkLabel.Text = "●   ETHERNET   /   " + nic.Speed / 1000000 + " Мбіт/с";
-                localLabel.Text = $"Комп’ютер   {addr}      •      Шлюз   {gw}";
+                linkLabel.Text = "●   ETHERNET   /   " + nic.Speed / 1000000 + L(" Мбіт/с");
+                localLabel.Text = (English ? $"Computer   {addr}      •      Gateway   {gw}" : $"Комп’ютер   {addr}      •      Шлюз   {gw}");
                 var st = nic.GetIPStatistics(); long now = Stopwatch.GetTimestamp();
                 double elapsed = (now - stamp) / (double)Stopwatch.Frequency;
                 if (stamp != 0 && elapsed < 0.4) return;
                 if (stamp != 0 && elapsed < 6)
                 {
-                    rx.Text = $"↓ {Math.Max(0, st.BytesReceived - received) * 8 / elapsed / 1e6:0.00} Мбіт/с";
-                    tx.Text = $"↑ {Math.Max(0, st.BytesSent - sent) * 8 / elapsed / 1e6:0.00} Мбіт/с";
+                    rx.Text = (English ? $"↓ {Math.Max(0, st.BytesReceived - received) * 8 / elapsed / 1e6:0.00} Mbps" : $"↓ {Math.Max(0, st.BytesReceived - received) * 8 / elapsed / 1e6:0.00} Мбіт/с");
+                    tx.Text = (English ? $"↑ {Math.Max(0, st.BytesSent - sent) * 8 / elapsed / 1e6:0.00} Mbps" : $"↑ {Math.Max(0, st.BytesSent - sent) * 8 / elapsed / 1e6:0.00} Мбіт/с");
                 }
                 errors.Text = (st.IncomingPacketsWithErrors + st.OutgoingPacketsWithErrors).ToString();
                 received = st.BytesReceived; sent = st.BytesSent; stamp = now; return;
             }
         }
         catch (NetworkInformationException) { }
-        stamp = 0; linkLabel.Text = "ETHERNET   /   Немає зв’язку"; localLabel.Text = "Перевір кабель";
+        stamp = 0; linkLabel.Text = L("ETHERNET   /   Немає зв’язку"); localLabel.Text = L("Перевір кабель");
         rx.Text = tx.Text = errors.Text = "—";
     }
 }

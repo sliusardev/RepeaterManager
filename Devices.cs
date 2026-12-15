@@ -49,7 +49,7 @@ partial class PanelApp
         if (checkMode) return false;
         if (catalogUnreadable)
         {
-            MessageBox.Show(owner, "Файл профілів пошкоджений або несумісний. Зміни не записано.");
+            MessageBox.Show(owner, L("Файл профілів пошкоджений або несумісний. Зміни не записано."));
             return false;
         }
         var tmp = catalogPath + "." + Guid.NewGuid() + ".tmp";
@@ -60,7 +60,7 @@ partial class PanelApp
             var current = File.Exists(catalogPath) ? File.ReadAllText(catalogPath) : null;
             if (current != lastCatalog)
             {
-                MessageBox.Show(owner, "Список пристроїв змінився в іншому вікні. Перезапусти програму, щоб завантажити актуальний список.");
+                MessageBox.Show(owner, L("Список пристроїв змінився в іншому вікні. Перезапусти програму, щоб завантажити актуальний список."));
                 return false;
             }
             var json = JsonSerializer.Serialize(changes);
@@ -71,7 +71,7 @@ partial class PanelApp
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(owner, "Не вдалося записати профілі. Перевір доступ до файлу та спробуй ще раз.");
+            MessageBox.Show(owner, L("Не вдалося записати профілі. Перевір доступ до файлу та спробуй ще раз."));
             return false;
         }
         finally { try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
@@ -150,17 +150,17 @@ partial class PanelApp
         var result = reports.GetValueOrDefault(entry.IP);
         if (result == 3 || (result > 0 && entry.Kind > 0 && entry.Kind != result))
         {
-            MessageBox.Show(this, "Панель не відповідає вибраному типу. Перевірте IP і тип пристрою."); return;
+            MessageBox.Show(this, L("Панель не відповідає вибраному типу. Перевірте IP і тип пристрою.")); return;
         }
         var kind = entry.Kind == 0 ? (entry.IP == Factory ? 2 : result) : entry.Kind;
-        if (kind < 1) { MessageBox.Show(this, "Не вдалося визначити тип. Перевірте адресу або виберіть тип вручну."); return; }
+        if (kind < 1) { MessageBox.Show(this, L("Не вдалося визначити тип. Перевірте адресу або виберіть тип вручну.")); return; }
         if (entry.IP != ip || second != (kind == 2))
         {
             EndLease(); lease = null; profileId++;
             identified = known = online = ap = false; expected = observed = null; chosen = null;
             stations.Clear(); nets.Clear(); stamp = 0;
             foreach (var l in traces) l.Clear();
-            panel = "Не перевірено"; ssid = last = name = mode = scanTime = ""; speed = "Ще не виміряно";
+            panel = L("Не перевірено"); ssid = last = name = mode = scanTime = ""; speed = L("Ще не виміряно");
         }
         selected = ip = targets[0] = entry.IP;
         second = kind == 2;
@@ -170,25 +170,25 @@ partial class PanelApp
     }
     void DevicesView()
     {
-        if (catalogUnreadable) body.Children.Add(T("Не вдалося прочитати всі профілі. Запис заблоковано для захисту даних.", 14, Ink));
+        if (catalogUnreadable) body.Children.Add(T(L("Не вдалося прочитати всі профілі. Запис заблоковано для захисту даних."), 14, Ink));
         foreach (var item in saved)
         {
             int result = reports.GetValueOrDefault(item.IP);
-            string type = item.Kind switch { 1 => "Wireless-N", 2 => "Wi-Fi Extender", _ => result switch { 1 => "Wireless-N", 2 => "Wi-Fi Extender", _ => "Автовизначення" } };
-            string state = busy ? "Перевірка…" : result switch { -1 => "Потрібен сеанс Ethernet", 1 or 2 => "Панель доступна", 3 => "Невідома панель", _ => "Немає відповіді" };
+            string type = item.Kind switch { 1 => "Wireless-N", 2 => "Wi-Fi Extender", _ => result switch { 1 => "Wireless-N", 2 => "Wi-Fi Extender", _ => L("Автовизначення") } };
+            string state = busy ? L("Перевірка…") : result switch { -1 => L("Потрібен сеанс Ethernet"), 1 or 2 => L("Панель доступна"), 3 => L("Невідома панель"), _ => L("Немає відповіді") };
             if(item.Kind>=3){
                 type=Brands[item.Kind-3];
                 if(!busy){
                     var signal=SignalText(item);
-                    state=(item.IP==""?"IP невідомий":result==4?"Панель відповідає":"Панель не відповідає")+(signal!=""?"   ·   "+signal:Radios(item.Bssid).Any()?"   ·   Немає даних Wi-Fi":"");
+                    state=(item.IP==""?L("IP невідомий"):result==4?L("Панель відповідає"):L("Панель не відповідає"))+(signal!=""?"   ·   "+signal:Radios(item.Bssid).Any()?L("   ·   Немає даних Wi-Fi"):"");
                 }
             }
             var label = T(item.Name, 20, Ink, true, 3);
             var info = Stack(label, T(type + (item.IP==""?"":"    /    " + item.IP), 14, Sub, false, 8), T("●  " + state, 14, result is 1 or 2 or 4 || SignalText(item)!="" ? Accent : Sub, true));
-            var action = Stack(Btn(result == -1 ? "Підключити" : "Відкрити", () => Choose(item)), Btn("Редагувати", () => EditEntry(item), "#34506B"));
+            var action = Stack(Btn(result == -1 ? L("Підключити") : L("Відкрити"), () => Choose(item)), Btn(L("Редагувати"), () => EditEntry(item), "#34506B"));
             body.Children.Add(Card(Row((0, info), (146, action))));
         }
-        body.Children.Add(T("Профілі зберігаються на цьому ПК без паролів. Вибір профілю не перемикає Wi-Fi комп’ютера. Для тимчасової адреси Windows запитає підтвердження.", 14, Sub));
+        body.Children.Add(T(L("Профілі зберігаються на цьому ПК без паролів. Вибір профілю не перемикає Wi-Fi комп’ютера. Для тимчасової адреси Windows запитає підтвердження."), 14, Sub));
     }
     static bool Conflicts(DeviceEntry entry, string address, string[] ids) =>
         (address != "" && entry.IP == address) || Radios(entry.Bssid).Intersect(ids).Any();
@@ -203,29 +203,29 @@ partial class PanelApp
 
     void EditEntry(DeviceEntry old)
     {
-        if (old == null && saved.Count >= 24) { MessageBox.Show(this, "Максимум 24 пристрої."); return; }
-        var d = new Window { Owner = this, Title = old == null ? "Додати пристрій" : "Редагувати пристрій", Width = 485, SizeToContent=SizeToContent.Height, MaxHeight=SystemParameters.WorkArea.Height, Background = C(Bg), WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+        if (old == null && saved.Count >= 24) { MessageBox.Show(this, L("Максимум 24 пристрої.")); return; }
+        var d = new Window { Owner = this, Title = old == null ? L("Додати пристрій") : L("Редагувати пристрій"), Width = 485, SizeToContent=SizeToContent.Height, MaxHeight=SystemParameters.WorkArea.Height, Background = C(Bg), WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
         TextBox Field(string value) => new() { Text = value, Padding = new Thickness(9), FontSize = 16, Margin = new Thickness(0, 4, 0, 14) };
         var nick = Field(old?.Name ?? ""); nick.MaxLength = 32;
         var addr = Field(old?.IP ?? "");
-        var type = new ComboBox { ItemsSource = new[] { "Автовизначення", "Wireless-N • zjqi.cn", "Wi-Fi Extender • W/R" }.Concat(Brands.Select(b=>"Роутер • "+b)).ToArray(), SelectedIndex = old?.Kind ?? 0, FontSize = 15, Padding = new Thickness(8), Margin = new Thickness(0, 4, 0, 22) };
+        var type = new ComboBox { ItemsSource = new[] { L("Автовизначення"), "Wireless-N • zjqi.cn", "Wi-Fi Extender • W/R" }.Concat(Brands.Select(b=>L("Роутер • ")+b)).ToArray(), SelectedIndex = old?.Kind ?? 0, FontSize = 15, Padding = new Thickness(8), Margin = new Thickness(0, 4, 0, 22) };
         var hint = T("", 14, Sub, false, 10);
         var matches = Stack();
-        var find = Btn("Знайти автоматично", () => { }, "#34506B");
+        var find = Btn(L("Знайти автоматично"), () => { }, "#34506B");
         var search = Stack(find, hint, matches);
         void ResetSearch()
         {
             matches.Children.Clear();
-            hint.Text = "Залиш IP порожнім і натисни «Знайти автоматично».";
+            hint.Text = L("Залиш IP порожнім і натисни «Знайти автоматично».");
         }
         addr.TextChanged += (_, _) => ResetSearch();
         var radio=Field(old?.Bssid??"");
         var secure=new CheckBox{Content="HTTPS",Foreground=C(Ink),IsChecked=old?.Https??false,Margin=new Thickness(0,0,0,12)};
         var choices=new WrapPanel();
-        var extras=Stack(choices,Btn("Підставити IP основного шлюзу",()=>{
+        var extras=Stack(choices,Btn(L("Підставити IP основного шлюзу"),()=>{
             var ips=Gateways();
-            if(ips.Length==1) addr.Text=ips[0]; else MessageBox.Show(d,"Вкажи адресу вручну. Знайдені шлюзи — "+string.Join(", ",ips));
-        },"#34506B"), T("BSSID через кому • можна вказати замість IP",14,Ink),radio,secure);
+            if(ips.Length==1) addr.Text=ips[0]; else MessageBox.Show(d,L("Вкажи адресу вручну. Знайдені шлюзи — ")+string.Join(", ",ips));
+        },"#34506B"), T(L("BSSID через кому • можна вказати замість IP"),14,Ink),radio,secure);
         string[] Gateways() => NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211).SelectMany(n=>n.GetIPProperties().GatewayAddresses).Select(g=>Private(g.Address.ToString())).Where(a=>a!=null).Distinct().ToArray();
             string[] Suggestions() => type.SelectedIndex switch {
                 5=>["192.168.50.1","192.168.1.1"],
@@ -242,14 +242,14 @@ partial class PanelApp
             addr.Text = address;
             if (string.IsNullOrWhiteSpace(nick.Text)) nick.Text = kind == 1 ? "Wireless-N" : kind == 2 ? "Wi-Fi Extender" : Brands[kind-3];
             var existing = saved.Find(x => x != old && x.IP == address);
-            hint.Text = existing == null ? "Панель відповідає. Перевір назву й натисни «Зберегти»."
-                : $"Цей IP уже є у профілі «{existing.Name}». Повторно додавати його не потрібно.";
+            hint.Text = existing == null ? L("Панель відповідає. Перевір назву й натисни «Зберегти».")
+                : (English ? $"This IP is already saved under “{existing.Name}”." : $"Цей IP уже є у профілі «{existing.Name}». Повторно додавати його не потрібно.");
         }
         find.Click += async (_, _) =>
         {
             find.IsEnabled = type.IsEnabled = addr.IsEnabled = extras.IsEnabled = false;
             matches.Children.Clear();
-            hint.Text = "Перевіряю відомі адреси…";
+            hint.Text = L("Перевіряю відомі адреси…");
             try
             {
                 int kind = type.SelectedIndex;
@@ -294,23 +294,23 @@ partial class PanelApp
                     UseAddress(found[0].Address, found[0].Kind);
                 else if (found.Length == 0)
                     hint.Text = kind == 2 && results.Any(r => r.NeedsCable)
-                        ? "Для перевірки 10.10.10.254 потрібен сеанс Ethernet. Підключи кабель і вибери «Підключити» у профілі W/R або введи поточний IP."
-                        : "За відомими адресами панелі не знайдено. Перевір підключення або введи IP зі списку DHCP основного роутера.";
+                        ? L("Для перевірки 10.10.10.254 потрібен сеанс Ethernet. Підключи кабель і вибери «Підключити» у профілі W/R або введи поточний IP.")
+                        : L("За відомими адресами панелі не знайдено. Перевір підключення або введи IP зі списку DHCP основного роутера.");
                 else
                 {
                     hint.Text = found.Any(r => r.Kind >= 3)
-                        ? "Вибери адресу. Відповідь вебсторінки не підтверджує модель. Шлюз зазвичай є основним роутером."
-                        : "Знайдено кілька панелей. Вибери потрібну.";
+                        ? L("Вибери адресу. Відповідь вебсторінки не підтверджує модель. Шлюз зазвичай є основним роутером.")
+                        : L("Знайдено кілька панелей. Вибери потрібну.");
                     foreach (var r in found.OrderByDescending(r => gateways.Contains(r.Address)))
                     {
                         var label = r.Kind switch { 1 => "Wireless-N", 2 => "Wi-Fi Extender", _ => https ? "HTTPS" : "HTTP" };
-                        if (gateways.Contains(r.Address)) label += " · шлюз";
-                        if (saved.Any(x => x != old && x.IP == r.Address)) label += " · збережено";
+                        if (gateways.Contains(r.Address)) label += L(" · шлюз");
+                        if (saved.Any(x => x != old && x.IP == r.Address)) label += L(" · збережено");
                         matches.Children.Add(Btn(r.Address + " · " + label, () => UseAddress(r.Address, r.Kind)));
                     }
                 }
             }
-            catch { hint.Text = "Пошук не завершився. Перевір підключення або введи IP вручну."; }
+            catch { hint.Text = L("Пошук не завершився. Перевір підключення або введи IP вручну."); }
             finally { find.IsEnabled = type.IsEnabled = addr.IsEnabled = extras.IsEnabled = true; }
         };
         string suggestedName = null;
@@ -347,8 +347,8 @@ partial class PanelApp
             d.Close();
             ListDevices();
         }
-        var content = Stack(T("Шаблон пристрою",15,Ink,true),type,T("Назва пристрою", 15, Ink, true), nick, T("Локальна IPv4-адреса", 15, Ink, true), addr, search, extras,
-        Btn("Зберегти", () =>
+        var content = Stack(T(L("Шаблон пристрою"),15,Ink,true),type,T(L("Назва пристрою"), 15, Ink, true), nick, T(L("Локальна IPv4-адреса"), 15, Ink, true), addr, search, extras,
+        Btn(L("Зберегти"), () =>
         {
             if (!find.IsEnabled) return;
             if (string.IsNullOrWhiteSpace(addr.Text) && (type.SelectedIndex < 3 || string.IsNullOrWhiteSpace(radio.Text)))
@@ -358,16 +358,16 @@ partial class PanelApp
             }
             var value = Private(addr.Text.Trim());
             var ids=type.SelectedIndex>=3?Radios(radio.Text).Distinct().ToArray():Array.Empty<string>();
-            if(!ids.All(ValidRadio)){MessageBox.Show(d,"Формат BSSID — AA:BB:CC:DD:EE:FF");return;}
+            if(!ids.All(ValidRadio)){MessageBox.Show(d,L("Формат BSSID — AA:BB:CC:DD:EE:FF"));return;}
             if(ids.Length>0 && addr.Text.Trim()=="") value="";
-            if (string.IsNullOrWhiteSpace(nick.Text) || value == null || value != addr.Text.Trim()) { MessageBox.Show(d, "Вкажіть назву та локальну IPv4-адресу, наприклад 192.168.11.1."); return; }
-            if (saved.Any(x => x != old && Conflicts(x, value, ids))) { MessageBox.Show(d, "Ця IP-адреса або BSSID вже є у списку."); return; }
+            if (string.IsNullOrWhiteSpace(nick.Text) || value == null || value != addr.Text.Trim()) { MessageBox.Show(d, L("Вкажіть назву та локальну IPv4-адресу, наприклад 192.168.11.1.")); return; }
+            if (saved.Any(x => x != old && Conflicts(x, value, ids))) { MessageBox.Show(d, L("Ця IP-адреса або BSSID вже є у списку.")); return; }
             var next = new DeviceEntry(nick.Text.Trim(), value, type.SelectedIndex,string.Join(", ",ids),type.SelectedIndex>=3 && secure.IsChecked==true);
             Finish(next);
-        }), Btn("Скасувати", () => d.Close(), "#34506B"));
-        if (old != null) content.Children.Add(Btn("Видалити зі списку", () =>
+        }), Btn(L("Скасувати"), () => d.Close(), "#34506B"));
+        if (old != null) content.Children.Add(Btn(L("Видалити зі списку"), () =>
         {
-            if (MessageBox.Show(d, "Видалити профіль «" + old.Name + "» лише з цього ПК?", "Видалення профілю", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) { Finish(null); }
+            if (MessageBox.Show(d, L("Видалити профіль «") + old.Name + L("» лише з цього ПК?"), L("Видалення профілю"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes) { Finish(null); }
         }, "#993F38"));
         content.Margin = new Thickness(25); d.Content = new ScrollViewer{Content=content,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}; d.ShowDialog();
     }
