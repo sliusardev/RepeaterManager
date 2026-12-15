@@ -15,7 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Input;
 using System.Windows.Markup;
 using B = System.Windows.Controls.Button;
-class PanelApp : Window
+partial class PanelApp : Window
 {
     static string ip = LocalAddress("REPEATER_IP", "192.168.11.1");
     static string LocalAddress(string key, string fallback)
@@ -71,16 +71,16 @@ class PanelApp : Window
             var value = Private(address.Text.Trim());
             if (value == null) { MessageBox.Show(dialog, "Введіть приватну IPv4-адресу."); return; }
             dialog.Close();
-            if (ip != value) { expected = null; chosen = null; name = ssid = mode = last = scanTime = ""; nets.Clear(); foreach (var l in traces) l.Clear(); }
+            if (ip != value) { selected = null; expected = null; chosen = null; name = ssid = mode = last = scanTime = ""; nets.Clear(); foreach (var l in traces) l.Clear(); }
             ip = targets[0] = value; pass.Clear(); page = 0; Run(Status);
         }), T("Мережа: " + (online ? ssid : "—") + "   •   MAC: " + (online ? observed ?? "невідома" : "—"), 14, Sub, false, 12),
         T(known ? "Пристрій уже підтверджено." : "Для перегляду підтвердження не потрібне. Перед записом звірте адресу з даними роутера.", 14, Sub, false, 12), confirm);
         content.Margin = new Thickness(22); dialog.Content = content; dialog.ShowDialog();
     }
-    static async Task<JsonNode> Read(string path)
+    static async Task<JsonNode> Read(string path, string host = null)
     {
         var info = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "curl.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
-        foreach (var v in new[] { "-q", "--noproxy", "*", "-fs", "--max-time", path == "getApList" ? "22" : "6", "--max-filesize", "524288", "http://" + ip + "/goform/" + path }) info.ArgumentList.Add(v);
+        foreach (var v in new[] { "-q", "--noproxy", "*", "-fs", "--max-time", path == "getApList" ? "22" : "6", "--max-filesize", "524288", "http://" + (host ?? ip) + "/goform/" + path }) info.ArgumentList.Add(v);
         using var proc = Process.Start(info); var result = await proc.StandardOutput.ReadToEndAsync(); await proc.WaitForExitAsync(); if (proc.ExitCode != 0) throw new IOException();
         var j = JsonNode.Parse(result);
         if (j?["error"]?.ToString() != "0" || (path == "get_sys_main" && (j["opt"]?.ToString() != "main" || j["workmode"] == null))) throw new Exception(); return j;
@@ -103,19 +103,56 @@ class PanelApp : Window
  <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Border CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".52"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
  """); b.Click += (_, _) => action(); return b;
     }
-    string[] titles = ["Огляд", "Мережі Wi-Fi", "Налаштування", "Діагностика"];
+    B HeaderButton(string text, string glyph, Action action, bool primary = false)
+    {
+        var button = primary ? Btn(text, action) : Btn(text, action, dark ? "#20394B" : "#E0E9F1", Ink);
+        button.Height = 34;
+        button.Padding = new Thickness(12, 0, 12, 0);
+        button.Margin = new Thickness(0);
+        button.VerticalAlignment = VerticalAlignment.Center;
+        var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            FontSize = 13, FontWeight = FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 7, 0) };
+        var label = new TextBlock { Text = text, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+        button.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
+        System.Windows.Automation.AutomationProperties.SetName(button, text);
+        return button;
+    }
+    string[] titles = ["Огляд", "Мережі Wi-Fi", "Налаштування", "Діагностика", "Мої пристрої"];
     StackPanel body; TextBlock[] stats = new TextBlock[3]; Canvas[] graphs = new Canvas[3];
     void Go(int p) { pass.Clear(); page = p; notice = ""; Draw(); }
     void Draw()
     {
-        Background = C(Bg); var menu = Stack(Row((44, new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.png")), Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left }), (0, T("Репітер", 25, "White", true, 5))), T("  Wireless-N   /   01", 13, "#9AB5CB", false, 46));
-        for (int i = 0; i < 4; i++) { int k = i; var b = Btn(titles[i], () => Go(k), page == i ? "#275069" : "#10283E", page == i ? "#72F0D4" : "#DAE7F2"); menu.Children.Add(b); }
-        var foot = Stack(Btn("Пристрій", Device, "#213E55"), Btn(dark ? "☀   Світла тема" : "☾   Темна тема", () => { dark = !dark; Draw(); }, "#213E55"), Btn("Штатна панель  ↗", () => Process.Start(new ProcessStartInfo("http://" + ip + "/home.html") { UseShellExecute = true }), "#213E55"), T(ip, 14, "#B7CBDA"));
+        Background = C(Bg); var menu = Stack(Row((44, new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.png")), Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left }), (0, T("Репітер", 25, "White", true, 5))), T(page == 4 ? "  Repeater Manager" : DeviceName, 14, "#9AB5CB", false, 25));
+        menu.Children.Add(Btn("Мої пристрої", ListDevices, page == 4 ? "#087966" : "#213E55"));
+        for (int i = 0; i < 4; i++) { int k = i; var b = Btn(titles[i], () => Go(k), page == i ? "#275069" : "#10283E", page == i ? "#72F0D4" : "#DAE7F2"); if (page != 4) menu.Children.Add(b); }
+        var foot = Stack(Btn(second ? "Адреса панелі" : "Перевірити MAC", () => { if (second) AddressDialog(); else Device(); }, "#213E55"), Btn(dark ? "☀   Світла тема" : "☾   Темна тема", () => { dark = !dark; Draw(); }, "#213E55"), Btn("Штатна панель  ↗", NativePage, "#213E55"), T(ip, 14, "#B7CBDA"));
+        if (page == 4) { foot.Children.RemoveAt(3); foot.Children.RemoveAt(2); foot.Children.RemoveAt(0); }
         var side = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); side.Children.Add(foot); side.Children.Add(menu);
-        body = Stack(Row((0, T(titles[page], 29, null, true, 18)), (174, Btn(busy ? "Зачекай…" : "↻   Оновити стан", () => Run(Status)))));
+        var refresh = HeaderButton(busy ? "Оновлення…" : "Оновити", "\uE72C",
+            () => Run(page == 4 ? RefreshDevices : second ? CheckPanel : Status));
+        refresh.ToolTip = "Оновити стан";
+        refresh.IsEnabled = !busy;
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        actions.Children.Add(refresh);
+        if (page == 4)
+        {
+            var add = HeaderButton("Додати пристрій", "\uE710", () => EditEntry(null), true);
+            add.Margin = new Thickness(8, 0, 0, 0);
+            actions.Children.Add(add);
+        }
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+        DockPanel.SetDock(actions, Dock.Right);
+        header.Children.Add(actions);
+        header.Children.Add(T(titles[page], 29, null, true));
+        body = Stack(header);
         body.Margin = new Thickness(30, 24, 30, 20);
         if (notice != "") body.Children.Add(Card(T(notice, 15, "#644308", true), "#FFF1CA", 14));
-        if (page == 0)
+        if (page == 4) DevicesView();
+        else if (second && page == 1) StationView();
+        else if (second && page == 2) NativeSettings();
+        else if (second && page == 0) CableView();
+        else if (page == 0)
         {
             var hero = Stack(T(online ? "●   ПАНЕЛЬ НА ЗВ’ЯЗКУ" : "○   НЕМАЄ ЗВ’ЯЗКУ", 13, "#88F2D2", true, 9), T(ssid == "" ? "Wireless-N" : ssid, 28, "White", true, 10), T("Репітер   /   " + ip + "      •      " + (last == "" ? "Очікування відповіді" : "Дані на " + last), 14, "#C5DCEE"));
             body.Children.Add(Card(Row((0, hero), (116, Wifi())), "#123F53", 26));
@@ -135,21 +172,21 @@ class PanelApp : Window
             body.Children.Add(T("Можна вибрати захищену мережу WPA2PSK/AES на 2,4 ГГц. Якщо назви збігаються, звір BSSID з адресою точки доступу на роутері.", 14, Sub));
         }
         else if (page == 2) Settings();
-        else { Graphs(); body.Children.Add(Card(Stack(T("Швидкість інтернету", 20, null, true, 8), T(speed, 16, Accent, true, 10), T("Cloudflare • 10 МБ завантаження і 5 МБ віддачі. Тест використовує поточний маршрут Windows.", 14, Sub, false, 13), Btn("Виміряти швидкість", () => Run(Test))))); body.Children.Add(T("Проби що дві секунди до " + ip + ", " + targets[1] + " та 1.1.1.1. Пропуск відповіді ICMP не завжди означає втрату з’єднання.", 14, Sub)); }
+        else { Graphs(); body.Children.Add(Card(Stack(T("Швидкість інтернету", 20, null, true, 8), T(speed, 16, Accent, true, 10), T("Cloudflare • 10 МБ завантаження і 5 МБ віддачі. Тест використовує поточний маршрут Windows.", 14, Sub, false, 13), Btn("Виміряти швидкість", () => Run(Test))))); body.Children.Add(T("Проби що дві секунди до " + (second ? "" : ip + ", ") + targets[1] + " та 1.1.1.1. Пропуск відповіді ICMP не завжди означає втрату з’єднання.", 14, Sub)); }
         Content = Row((210, new Border { Child = side, Padding = new Thickness(17, 30, 17, 24), Background = C("#10283E") }), (0, new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto })); ((Grid)Content).Background = Background; IsEnabled = !busy;
     }
     UIElement Wifi() { var c = new Canvas { Width = 108, Height = 97 }; foreach (int r in new[] { 18, 33, 48 }) c.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse($"M {54 - r}, {80 - r} Q 54,{80 - 2 * r} {54 + r},{80 - r}"), Stroke = C("#72E8CD"), StrokeThickness = 7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round }); var e = new Ellipse { Width = 12, Height = 12, Fill = C("#72E8CD") }; Canvas.SetLeft(e, 48); Canvas.SetTop(e, 74); c.Children.Add(e); return c; }
     static string Link() { var a = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(x => x.Name == "Ethernet" && x.OperationalStatus == OperationalStatus.Up); return a == null ? "Немає зв’язку" : a.Speed / 1000000 + " Мбіт/с"; }
-    void Graphs() { var s = Stack(); for (int i = 0; i < 3; i++) { stats[i] = T("", 13, Sub); graphs[i] = new Canvas { Height = 44, ClipToBounds = true }; var row = Row((195, Stack(T(new[] { "Репітер", "Роутер", "Інтернет" }[i], 16, null, true, 3), stats[i])), (0, graphs[i])); row.Margin = new Thickness(0, 7, 0, 7); s.Children.Add(row); } body.Children.Add(Card(s)); Paint(); }
+    void Graphs() { var s = Stack(); for (int i = second ? 1 : 0; i < 3; i++) { stats[i] = T("", 13, Sub); graphs[i] = new Canvas { Height = 44, ClipToBounds = true }; var row = Row((195, Stack(T(new[] { "Репітер", "Роутер", "Інтернет" }[i], 16, null, true, 3), stats[i])), (0, graphs[i])); row.Margin = new Thickness(0, 7, 0, 7); s.Children.Add(row); } body.Children.Add(Card(s)); Paint(); }
     void Paint()
     {
-        if (page != 0 && page != 3) return; for (int i = 0; i < 3; i++)
+        if (page != 0 && page != 3) return; for (int i = second ? 1 : 0; i < 3; i++)
         {
             var l = traces[i]; var g = graphs[i]; g.Children.Clear(); var good = l.Where(x => x >= 0).ToArray(); stats[i].Text = l.Count == 0 ? "Очікування…" : (good.Length == 0 ? "—" : $"{good.Average():0.#} мс") + "  ·  пропуски " + (l.Count - good.Length) + "/" + l.Count;
             double w = g.ActualWidth / 60; for (int k = 0; k < 60; k++) { int v = k < l.Count ? l[k] : 0; double h = v < 0 ? 42 : Math.Min(42, 4 + v * 1.1); var bar = new Rectangle { Width = Math.Max(1, w - 2), Height = h, RadiusX = 2, RadiusY = 2, Fill = C(k >= l.Count ? Bg : v < 0 ? "#E66B50" : Accent), ToolTip = k >= l.Count ? null : v < 0 ? "Без відповіді" : v + " мс" }; Canvas.SetLeft(bar, k * w); Canvas.SetTop(bar, 43 - h); g.Children.Add(bar); }
         }
     }
-    async Task Probe() { if (testing) return; testing = true; var vals = await Task.WhenAll(targets.Select(async h => { try { using var p = new Ping(); var r = await p.SendPingAsync(h, 1200); return r.Status == IPStatus.Success ? (int)r.RoundtripTime : -1; } catch { return -1; } })); for (int i = 0; i < 3; i++) { traces[i].Add(vals[i]); if (traces[i].Count > 60) traces[i].RemoveAt(0); } Paint(); testing = false; }
+    async Task Probe() { if (testing || page == 4) return; testing = true; var generation = profileId; if (second) RefreshCable(); var vals = await Task.WhenAll(targets.Select(async h => { if (second && h == targets[0] && h != targets[1]) return -1; try { using var p = new Ping(); var r = await p.SendPingAsync(h, 1200); return r.Status == IPStatus.Success ? (int)r.RoundtripTime : -1; } catch { return -1; } })); if (generation != profileId) { testing = false; return; } for (int i = 0; i < 3; i++) { traces[i].Add(vals[i]); if (traces[i].Count > 60) traces[i].RemoveAt(0); } Paint(); testing = false; }
     async Task Status()
     {
         online = known = false; var j = await Read("get_sys_main"); online = true; observed = await Task.Run(Mac); known = observed != null && observed.Replace("-", "") == expected; ssid = j["ssid"]?.ToString() ?? ""; mode = j["isconfig"]?.ToString() == "0" ? "Не налаштовано" : j["workmode"]?.ToString() == "2" ? "Повторювач (2)" : "Код " + j["workmode"]; last = DateTime.Now.ToString("HH:mm:ss"); if (name == "") name = ssid;
@@ -160,7 +197,7 @@ class PanelApp : Window
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(35) }; speed = "Тест не завершено"; var t = Stopwatch.StartNew(); var a = await client.GetByteArrayAsync("https://speed.cloudflare.com/__down?bytes=10000000"); if (a.Length != 10000000) throw new Exception(); speed = $"↓ {80 / t.Elapsed.TotalSeconds:0.0} Мбіт/с"; using var bytes = new ByteArrayContent(new byte[5000000]); t.Restart(); using var r = await client.PostAsync("https://speed.cloudflare.com/__up", bytes); r.EnsureSuccessStatusCode(); speed += $"     ↑ {40 / t.Elapsed.TotalSeconds:0.0} Мбіт/с     ·     {DateTime.Now:HH:mm}";
     }
-    async void Run(Func<Task> f) { if (busy) return; busy = true; notice = ""; Draw(); try { await f(); } catch { notice = online ? "Операція не завершена. Перевір з’єднання та спробуй знову." : "Панель недоступна. Відкрий «Пристрій» і звір адресу " + ip + " у списку DHCP роутера."; } finally { busy = false; Draw(); } }
+    async void Run(Func<Task> f) { if (busy) return; busy = true; notice = ""; Draw(); try { await f(); } catch { notice = second ? "Перевірте доступ до мережі." : online ? "Операція не завершена. Перевір з’єднання та спробуй знову." : "Панель недоступна. Відкрий «Мої пристрої» і звір адресу " + ip + " у списку DHCP роутера."; } finally { busy = false; Draw(); } }
     void Settings()
     {
         B Tab(string title, bool val) => Btn(title, () => { ap = val; pass.Clear(); Draw(); }, ap == val ? "#087966" : "#39546B");
@@ -173,7 +210,7 @@ class PanelApp : Window
         s.Children.Add(T("Назва мережі репітера", 15, null, true)); s.Children.Add(input); s.Children.Add(T(ap ? "Новий пароль Wi-Fi" : "Пароль вибраної мережі роутера", 15, null, true)); s.Children.Add(pass);
         s.Children.Add(T("Пароль не зберігається на диску. Пристрій отримує його через HTTP без шифрування. Використовуй лише в довіреній мережі.", 14, Sub, false, 12));
         var save = Btn("Переглянути зміни", Review); save.IsEnabled = known && online && (ap || Valid(chosen)); s.Children.Add(save);
-        if (!known) s.Children.Add(T("Для запису відкрийте «Пристрій» і підтвердьте MAC-адресу.", 14, Sub));
+        if (!known) s.Children.Add(T("Для запису відкрийте «Перевірити MAC» і підтвердьте MAC-адресу.", 14, Sub));
         body.Children.Add(Card(s));
     }
     static Dictionary<string, string> Fields(bool point, JsonNode n, string title, string key) => point ? new() { { "ssid", title }, { "security", "1" }, { "key", key } } : new() { { "ssid", n["ssid"].ToString() }, { "channel", n["channel"].ToString() }, { "extch", n["extch"].ToString() }, { "security", "WPA2PSK" }, { "enc", "AES" }, { "key", key }, { "bssid", n["bssid"].ToString() }, { "extap2g", title }, { "extap5g", "" } };
@@ -191,23 +228,28 @@ class PanelApp : Window
     }
     public PanelApp(bool check)
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Repeater/1.0"); http.DefaultRequestHeaders.Accept.ParseAdd("*/*"); Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.ico")); Title = "Репітер • Керування Wi-Fi"; Width = 1020; Height = 768; MinWidth = 840; MinHeight = 610; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = new FontFamily("Segoe UI"); Draw();
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Repeater/1.0"); http.DefaultRequestHeaders.Accept.ParseAdd("*/*"); Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/Repeater.ico")); Title = "Репітер • Керування Wi-Fi"; Width = 1020; Height = 768; MinWidth = 840; MinHeight = 610; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = new FontFamily("Segoe UI"); InitCatalog(check); Draw();
         if (check) { ShowInTaskbar = false; Left = -10000; WindowStartupLocation = WindowStartupLocation.Manual; }
-        if (!check) Loaded += async (_, _) => { Run(Discover); var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; timer.Tick += async (_, _) => await Probe(); timer.Start(); await Probe(); };
+        if (!check) Loaded += async (_, _) => { if (page == 4) Run(RefreshDevices); else if (second && Environment.GetCommandLineArgs().Contains("--connect")) Run(ConnectCable); else Run(second ? CheckPanel : Discover); var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; timer.Tick += async (_, _) => await Probe(); timer.Start(); await Probe(); };
     }
     [STAThread]
     static void Main(string[] args)
     {
-        var app = new Application(); app.DispatcherUnhandledException += (_, e) => { e.Handled = true; MessageBox.Show("Помилка панелі: " + e.Exception.GetType().Name + " — " + e.Exception.Message); }; bool check = args.Contains("--check"); var w = new PanelApp(check);
+        if (args.Length == 3 && args[0] == "--temporary-ip" && int.TryParse(args[1], out int parent) && Guid.TryParse(args[2], out var id))
+        {
+            try { Environment.ExitCode = Lease(parent, id); } catch { Environment.ExitCode = 10; }
+            return;
+        }
+        var app = new Application(); app.DispatcherUnhandledException += (_, e) => { e.Handled = true; MessageBox.Show("Помилка панелі: " + e.Exception.GetType().Name + " — " + e.Exception.Message); }; bool check = args.Contains("--check"); var w = new PanelApp(check); w.Closed += (_, _) => w.EndLease();
         if (check) w.Loaded += async (_, _) =>
         {
             try
             {
                 Directory.CreateDirectory("work");
-                try { await w.Discover(); await w.Scan(); } catch { w.notice = "Немає відповіді"; }
+                try { if (w.second && args.Contains("--session-test")) await w.ConnectCable(); else if (w.second) await w.CheckPanel(); else { await w.Discover(); await w.Scan(); } } catch { w.notice = "Немає відповіді"; }
                 await w.Probe(); var n = w.nets.FirstOrDefault(Valid); if (n != null && Fields(false, n, "test", "dummy123")["extap2g"] != "test") throw new Exception();
-                for (int i = 0; i < 4; i++) { w.Go(i); w.UpdateLayout(); w.Paint(); w.UpdateLayout(); var bmp = new RenderTargetBitmap((int)w.ActualWidth, (int)w.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render((Visual)w.Content); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bmp)); using var f = File.Create($"work/view{i}.png"); png.Save(f); }
-                File.WriteAllText("work/check.txt", $"online {w.online} known {w.known} networks {w.nets.Count} eligible {w.nets.Count(Valid)}");
+                await w.RefreshDevices(); for (int i = 0; i < 5; i++) { w.Go(i); w.UpdateLayout(); w.Paint(); w.UpdateLayout(); var bmp = new RenderTargetBitmap((int)w.ActualWidth, (int)w.ActualHeight, 96, 96, PixelFormats.Pbgra32); bmp.Render((Visual)w.Content); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bmp)); using var f = File.Create($"work/view{i}.png"); png.Save(f); }
+                File.WriteAllText("work/check.txt", $"identified {w.identified} stations {w.stations.Count} online {w.online} known {w.known} networks {w.nets.Count} eligible {w.nets.Count(Valid)}");
             }
             catch (Exception e) { File.WriteAllText("work/check.txt", e.ToString()); }
             app.Shutdown();
@@ -215,5 +257,3 @@ class PanelApp : Window
         app.Run(w);
     }
 }
-
-
